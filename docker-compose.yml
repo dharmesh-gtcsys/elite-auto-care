@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: elite-auto-care-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: elite
+      POSTGRES_PASSWORD: elite_secret
+      POSTGRES_DB: elite_auto_care
+    ports:
+      - "5434:5432"
+    volumes:
+      - elite_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elite -d elite_auto_care"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: elite-auto-care-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://elite:elite_secret@postgres:5432/elite_auto_care?schema=public
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      ADMIN_SECRET: ${ADMIN_SECRET:-change-me-in-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  elite_postgres_data:
